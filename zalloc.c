@@ -1,6 +1,5 @@
 #include<stdio.h>
 #include<unistd.h>
-#include<stdbool.h>
 
 typedef struct chunk_data{
     int size;
@@ -16,9 +15,9 @@ typedef struct free_chunk_data{
 }free_chunk_data;
 
 void free_da_chunk(free_chunk_data *delete_ts){
-    delete_ts->size*=0;
-    delete_ts->next->prev=delete_ts->prev;
-    delete_ts->prev->next=delete_ts->next;
+    delete_ts->size=0;
+    if(delete_ts->next)delete_ts->next->prev=delete_ts->prev;
+    if(delete_ts->prev)delete_ts->prev->next=delete_ts->next;
     return;
 }
 
@@ -113,24 +112,30 @@ void *zalloc(int asked_bytes){
 
 void zree(void *pointer){
     free_chunk_data *delete_ts=(free_chunk_data *)(((unsigned char *)pointer)-16);
-    
+    if(!free_head){
+        delete_ts->size*=-1;
+        delete_ts->next=NULL;
+        delete_ts->prev=NULL;
+        free_head=delete_ts;
+    }
     free_chunk_data *front=(free_chunk_data*)(((unsigned char*)delete_ts)+delete_ts->size);
-    free_chunk_data *back=(free_chunk_data*)((unsigned char*)delete_ts-delete_ts->prev_size);
+    free_chunk_data *back =(free_chunk_data*)(((unsigned char*)delete_ts)-delete_ts->prev_size);
     if(front->size<0){
-        delete_ts->size+=front->size;
+        delete_ts->size=front->size-delete_ts->size;
         free_da_chunk(front);
         delete_ts->next=free_head;
         free_head->prev=delete_ts;
         free_head=delete_ts;
     }
     if(back->size<0){
-        back->size+=delete_ts->size;
+        back->size=delete_ts->size-delete_ts->size;
         free_da_chunk(delete_ts);
         back->next=free_head;
         free_head->prev=back;
         free_head=back;
     }
     else{
+        delete_ts->size*=-1;
         delete_ts->next=free_head;
         free_head->prev=delete_ts;
         free_head=delete_ts;
