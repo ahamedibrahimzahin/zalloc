@@ -1,0 +1,1 @@
+void *zalloc(int bytes);
