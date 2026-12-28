@@ -30,5 +30,7 @@ int main(){
     {
         fuck_glibc_buffers(new2[i]);
     }
+
+    zalloc(128*1024);
     return 0;
 }
