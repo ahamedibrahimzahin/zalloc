@@ -15,6 +15,13 @@ typedef struct free_chunk_data{
     struct free_chunk_data *prev;
 }free_chunk_data;
 
+void free_da_chunk(free_chunk_data *delete_ts){
+    delete_ts->size*=0;
+    delete_ts->next->prev=delete_ts->prev;
+    delete_ts->prev->next=delete_ts->next;
+    return;
+}
+
 //head node of the free chunk list 
 static free_chunk_data *free_head;
 
@@ -23,8 +30,8 @@ static free_chunk_data *top_chunk_in_heap;
 //this function does the system call and asks for pages from the kernel
 void *ask_for_new_pages(int total_pages){
     
-    void *new=sbrk(total_pages);                 //linux system call
-    return new;                                  //return the pointer of the first byte of the page
+    void *new=sbrk(total_pages);  //linux system call
+    return new;                   //return the pointer of the first byte of the page
 }
 
 void divide_large_chunk(chunk_data *head, int asked_bytes){
@@ -51,6 +58,7 @@ void divide_large_chunk(chunk_data *head, int asked_bytes){
 }
 
 void *zalloc(int asked_bytes){
+    if(asked_bytes<=0)return NULL;
     //rounding the asked bytes to a multiple of 16
     asked_bytes=((asked_bytes+15)>>4)<<4;
     if((asked_bytes+16)>(128*1024)){
@@ -59,7 +67,7 @@ void *zalloc(int asked_bytes){
     }
 
 
-    int bytes_rounded_by_page=((asked_bytes+4095)>>12)<<12;
+    int bytes_rounded_by_page=((asked_bytes+4095+16)>>12)<<12;
     //if the linked list of free chunks is empty
     if(!free_head){
         chunk_data *new=ask_for_new_pages(bytes_rounded_by_page);
@@ -90,7 +98,7 @@ void *zalloc(int asked_bytes){
             }
             temp=temp->next;
         }
-        chunk_data *new=ask_for_new_pages(bytes_rounded_by_page-top_chunk_in_heap->size);
+        chunk_data *new=ask_for_new_pages(bytes_rounded_by_page-top_chunk_in_heap->size+16);
 
         divide_large_chunk((chunk_data *)top_chunk_in_heap, asked_bytes);
         if(top_chunk_in_heap->size<0){
@@ -103,10 +111,29 @@ void *zalloc(int asked_bytes){
 
 }
 
-// void zree(void *pointer){
-//     free_chunk_data *delete_ts=(free_chunk_data *)((unsigned char *)pointer)-16;
-//     delete_ts->next->prev=delete_ts->prev;
-//     delete_ts->prev->next=delete_ts->next;
-//     delete_ts->size*=-1;
-//     return;
-// }
+void zree(void *pointer){
+    free_chunk_data *delete_ts=(free_chunk_data *)(((unsigned char *)pointer)-16);
+    
+    free_chunk_data *front=(free_chunk_data*)(((unsigned char*)delete_ts)+delete_ts->size);
+    free_chunk_data *back=(free_chunk_data*)((unsigned char*)delete_ts-delete_ts->prev_size);
+    if(front->size<0){
+        delete_ts->size+=front->size;
+        free_da_chunk(front);
+        delete_ts->next=free_head;
+        free_head->prev=delete_ts;
+        free_head=delete_ts;
+    }
+    if(back->size<0){
+        back->size+=delete_ts->size;
+        free_da_chunk(delete_ts);
+        back->next=free_head;
+        free_head->prev=back;
+        free_head=back;
+    }
+    else{
+        delete_ts->next=free_head;
+        free_head->prev=delete_ts;
+        free_head=delete_ts;
+    }
+    return;
+}

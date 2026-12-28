@@ -1,7 +1,10 @@
 #include<stdio.h>
 #include<unistd.h>
 #include "zalloc.h"
-
+#include<stdint.h>
+#include<limits.h>
+#include<stdlib.h>
+#include<string.h>
 void fuck_glibc_buffers(int n){
     char a[10];
     int b=snprintf(a, 10, "%d\n", n);
