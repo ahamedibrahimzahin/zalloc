@@ -1,7 +1,3 @@
-// FAAAAHHHHHHH i have to scratch all ts
-
-
-
 // #include<stdio.h>
 // #include<unistd.h>
 // #include<stdbool.h>
@@ -96,7 +92,7 @@
 //     //rounding the asked bytes to a multiple of 16
 //     asked_bytes=((asked_bytes+15)>>4)<<4;
 //     if((asked_bytes+16)>(128*1024)){
-//         printf("Ram Saltman took all the ram :'( (option for large allocations (128kb<) isnt added yet)\n");
+//         printf("Sorry! Ram Saltman took all the ram :'( (option for large allocations (128kb<) isnt added yet)\n");
 //         return NULL;
 //     }
 
@@ -107,6 +103,4 @@
 //     return new;
 // }
 
-// void zree(void *pointer){
-    
-// }
+// void zree(void *pointer){}
